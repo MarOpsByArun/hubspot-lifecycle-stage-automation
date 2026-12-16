@@ -1,8 +1,13 @@
 const axios = require("axios");
 
 exports.main = async (event, callback) => {
-  const OBJECT_TYPE = "2-65746848";
-  const CONTACT_ASSOCIATION_TYPE_ID = 98;
+  // ===== CONFIG =====
+  // Replace with your Lifecycle Stage object type ID (format: 2-XXXXXXXX)
+  const OBJECT_TYPE = "YOUR_OBJECT_TYPE_ID";
+  // Replace with the Lifecycle Stage -> Contact association type ID
+  const CONTACT_ASSOCIATION_TYPE_ID = "YOUR_ASSOCIATION_TYPE_ID";
+  const ASSOCIATION_CATEGORY = "HUBSPOT_DEFINED";
+
   const STAGES = ["Prospect", "MQL", "SAL", "SQL", "SAO", "Customer"];
   const PROPERTIES = {
     stage: "stage_name",
@@ -10,6 +15,7 @@ exports.main = async (event, callback) => {
     entered: "date_entered",
     exited: "date_exited",
   };
+  // ===== END CONFIG =====
 
   const token = process.env.PRIVATE_APP_TOKEN;
   const dealId = String(event.inputFields.dealId || "").trim();
@@ -19,6 +25,12 @@ exports.main = async (event, callback) => {
   if (!token) throw new Error("Missing PRIVATE_APP_TOKEN secret.");
   if (!dealId) throw new Error("Missing dealId input.");
   if (!targetStage) throw new Error("Missing or invalid targetStage.");
+  if (OBJECT_TYPE === "YOUR_OBJECT_TYPE_ID") {
+    throw new Error("Set OBJECT_TYPE in the CONFIG block.");
+  }
+  if (CONTACT_ASSOCIATION_TYPE_ID === "YOUR_ASSOCIATION_TYPE_ID") {
+    throw new Error("Set CONTACT_ASSOCIATION_TYPE_ID in the CONFIG block.");
+  }
 
   const client = axios.create({
     baseURL: "https://api.hubapi.com",
@@ -60,15 +72,12 @@ exports.main = async (event, callback) => {
     return callback({ outputFields: { status: "No Contacts on Deal", recordsCreated: 0 } });
   }
 
-  const labels = await request("get", `/crm/v4/associations/${OBJECT_TYPE}/contacts/labels`);
-  const assoc = (labels.results || []).find((l) => Number(l.typeId) === CONTACT_ASSOCIATION_TYPE_ID);
-  if (!assoc) throw new Error(`Association type ${CONTACT_ASSOCIATION_TYPE_ID} not found`);
+  const results = [];
+  let recordsCreated = 0;
 
   const targetIndex = STAGES.indexOf(targetStage);
   const requiredStages = STAGES.slice(0, targetIndex + 1);
   const laterStages = STAGES.slice(targetIndex + 1);
-  const results = [];
-  let recordsCreated = 0;
 
   for (const contactId of contactIds) {
     const recordIds = await getAssociations("contacts", contactId, OBJECT_TYPE);
@@ -108,7 +117,10 @@ exports.main = async (event, callback) => {
         properties,
         associations: [{
           to: { id: contactId },
-          types: [{ associationCategory: assoc.category, associationTypeId: assoc.typeId }],
+          types: [{
+            associationCategory: ASSOCIATION_CATEGORY,
+            associationTypeId: Number(CONTACT_ASSOCIATION_TYPE_ID),
+          }],
         }],
       });
 

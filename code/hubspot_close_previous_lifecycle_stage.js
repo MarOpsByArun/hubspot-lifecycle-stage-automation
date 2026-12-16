@@ -4,8 +4,9 @@ exports.main = async (event, callback) => {
   const token = process.env.PRIVATE_APP_TOKEN;
 
   // ===== CONFIG =====
-  const lifecycleObjectTypeId = "2-65746848";
-  const exitedProperty = "date_exited";
+  // Replace with your Lifecycle Stage object type ID (format: 2-XXXXXXXX)
+  const LIFECYCLE_OBJECT_TYPE_ID = "YOUR_OBJECT_TYPE_ID";
+  const EXITED_PROPERTY = "date_exited";
   // ===== END CONFIG =====
 
   const contactId = event.inputFields.contactId;
@@ -14,6 +15,9 @@ exports.main = async (event, callback) => {
   if (!token) throw new Error("Missing PRIVATE_APP_TOKEN secret.");
   if (!contactId) throw new Error("Missing contactId input.");
   if (!currentLifecycleStageId) throw new Error("Missing currentLifecycleStageId input.");
+  if (LIFECYCLE_OBJECT_TYPE_ID === "YOUR_OBJECT_TYPE_ID") {
+    throw new Error("Set LIFECYCLE_OBJECT_TYPE_ID in the CONFIG block.");
+  }
 
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -43,13 +47,13 @@ exports.main = async (event, callback) => {
     return [...new Set(ids)];
   };
 
-  const stageIds = await getAllAssociations("contacts", contactId, lifecycleObjectTypeId);
+  const stageIds = await getAllAssociations("contacts", contactId, LIFECYCLE_OBJECT_TYPE_ID);
 
   const records = await Promise.all(
     stageIds.map(async (id) => {
       const res = await axios.get(
-        `https://api.hubapi.com/crm/v3/objects/${lifecycleObjectTypeId}/${id}`,
-        { headers, params: { properties: exitedProperty } }
+        `https://api.hubapi.com/crm/v3/objects/${LIFECYCLE_OBJECT_TYPE_ID}/${id}`,
+        { headers, params: { properties: EXITED_PROPERTY } }
       );
       return res.data;
     })
@@ -57,7 +61,7 @@ exports.main = async (event, callback) => {
 
   // Ignore the record that triggered this workflow; close the previous open one
   const priorOpen = records.filter(
-    (r) => String(r.id) !== String(currentLifecycleStageId) && !r.properties?.[exitedProperty]
+    (r) => String(r.id) !== String(currentLifecycleStageId) && !r.properties?.[EXITED_PROPERTY]
   );
 
   if (priorOpen.length > 1) {
@@ -69,8 +73,8 @@ exports.main = async (event, callback) => {
 
   if (priorOpen.length === 1) {
     await axios.patch(
-      `https://api.hubapi.com/crm/v3/objects/${lifecycleObjectTypeId}/${priorOpen[0].id}`,
-      { properties: { [exitedProperty]: transitionTimestamp } },
+      `https://api.hubapi.com/crm/v3/objects/${LIFECYCLE_OBJECT_TYPE_ID}/${priorOpen[0].id}`,
+      { properties: { [EXITED_PROPERTY]: transitionTimestamp } },
       { headers }
     );
     return callback({ outputFields: {

@@ -4,8 +4,12 @@ exports.main = async (event, callback) => {
   const token = process.env.PRIVATE_APP_TOKEN;
 
   // ===== CONFIG =====
-  const lifecycleObjectTypeId = "2-65746848";
-  const lifecycleToContactAssociationTypeId = 98; // Lifecycle Stages -> Contact
+  // Replace with your Lifecycle Stage object type ID (format: 2-XXXXXXXX)
+  const LIFECYCLE_OBJECT_TYPE_ID = "YOUR_OBJECT_TYPE_ID";
+  // Replace with the Lifecycle Stage -> Contact association type ID
+  // GET /crm/v4/associations/your_lifecycle_stages/contacts/labels
+  const LIFECYCLE_TO_CONTACT_ASSOCIATION_TYPE_ID = "YOUR_ASSOCIATION_TYPE_ID";
+  const ASSOCIATION_CATEGORY = "HUBSPOT_DEFINED";
   // ===== END CONFIG =====
 
   const dealId = event.inputFields.dealId;
@@ -14,6 +18,12 @@ exports.main = async (event, callback) => {
   if (!token) throw new Error("Missing PRIVATE_APP_TOKEN secret.");
   if (!dealId) throw new Error("Missing dealId input.");
   if (!lifecycleStageId) throw new Error("Missing lifecycleStageId input.");
+  if (LIFECYCLE_OBJECT_TYPE_ID === "YOUR_OBJECT_TYPE_ID") {
+    throw new Error("Set LIFECYCLE_OBJECT_TYPE_ID in the CONFIG block.");
+  }
+  if (LIFECYCLE_TO_CONTACT_ASSOCIATION_TYPE_ID === "YOUR_ASSOCIATION_TYPE_ID") {
+    throw new Error("Set LIFECYCLE_TO_CONTACT_ASSOCIATION_TYPE_ID in the CONFIG block.");
+  }
 
   const headers = {
     Authorization: `Bearer ${token}`,
@@ -49,8 +59,11 @@ exports.main = async (event, callback) => {
   for (const contactId of contactIds) {
     try {
       await axios.put(
-        `https://api.hubapi.com/crm/v4/objects/${lifecycleObjectTypeId}/${lifecycleStageId}/associations/contacts/${contactId}`,
-        [{ associationCategory: "HUBSPOT_DEFINED", associationTypeId: lifecycleToContactAssociationTypeId }],
+        `https://api.hubapi.com/crm/v4/objects/${LIFECYCLE_OBJECT_TYPE_ID}/${lifecycleStageId}/associations/contacts/${contactId}`,
+        [{
+          associationCategory: ASSOCIATION_CATEGORY,
+          associationTypeId: Number(LIFECYCLE_TO_CONTACT_ASSOCIATION_TYPE_ID),
+        }],
         { headers }
       );
       processed.push(contactId);

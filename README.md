@@ -15,8 +15,9 @@ Automated, reportable lifecycle history for HubSpot using a **Lifecycle Stages c
 5. [Workflow Catalogue](#5-workflow-catalogue)
 6. [Process Flows (Mermaid)](#6-process-flows-mermaid)
 7. [Code](#7-code)
-8. [Troubleshooting Log](#8-troubleshooting-log)
-9. [Known Limitations and Roadmap](#9-known-limitations-and-roadmap)
+8. [Configuration](#8-configuration)
+9. [Troubleshooting Log](#9-troubleshooting-log)
+10. [Known Limitations and Roadmap](#10-known-limitations-and-roadmap)
 
 ---
 
@@ -117,40 +118,20 @@ flowchart LR
 | Latest source | `hs_latest_source` | Source to snapshot at Prospect |
 | Attached to LSO Pipeline | `attached_to_lso_pipeline` | Checkbox, default No; true once in the pipeline |
 
-### Configuration values used
-
-| Item | Value |
-|---|---|
-| Object API name | `p51732275_lifecycle_stages` |
-| Object type ID | `2-65746848` |
-| Lifecycle Stage to Contact association type ID | `98` |
-| Secret name in code actions | `PRIVATE_APP_TOKEN` |
-
 ---
 
 ## 5. Workflow Catalogue
 
 | # | Workflow | Type | Trigger | Action |
 |---|---|---|---|---|
-| 1 | SQL / SAO / Customer (Deal) | Deal | Deal reaches stage | Create stage record, associate to Deal, run script 7.2 |
-| 2 | Close previous stage: SQL | Contact | Most recent associated stage = SQL | Run script 7.1 |
-| 3 | Close previous stage: SAO | Contact | Most recent associated stage = SAO | Run script 7.1 |
-| 4 | Close previous stage: Customer | Contact | Most recent associated stage = Customer | Run script 7.1 |
-| 5 | Catch-up missing stages | Deal | Contact added to Deal, or manual enrolment | Run script 7.3 |
+| 1 | SQL / SAO / Customer (Deal) | Deal | Deal reaches stage | Create stage record, associate to Deal, run association script |
+| 2 | Close previous stage: SQL | Contact | Most recent associated stage = SQL | Run close-previous script |
+| 3 | Close previous stage: SAO | Contact | Most recent associated stage = SAO | Run close-previous script |
+| 4 | Close previous stage: Customer | Contact | Most recent associated stage = Customer | Run close-previous script |
+| 5 | Catch-up missing stages | Deal | Contact added to Deal, or manual enrolment | Run catch-up script |
 | 6 | Copy source to stages | Contact | `Attached to LSO Pipeline = true`, re-enrol on new stage | Copy source to blank `stage_source` |
 | 7 | Prospect entry | Contact | Form submit, import list, or email to Sales | Create Prospect, close Recycle |
 | 8 | Recycle entry | Contact / Deal | MQL Disqualified or SAO Closed Lost | Create Recycle, close MQL or SAO |
-
-### Inputs per code action
-
-| Script | Input key | Value |
-|---|---|---|
-| 7.2 Deal association | `dealId` | Enrolled Deal, Record ID |
-| 7.2 Deal association | `lifecycleStageId` | Created Lifecycle Stage, Record ID |
-| 7.1 Close previous | `contactId` | Enrolled Contact, Record ID |
-| 7.1 Close previous | `currentLifecycleStageId` | Associated Lifecycle Stage (most recent), Record ID |
-| 7.3 Catch-up | `dealId` | Enrolled Deal, Record ID |
-| 7.3 Catch-up | `targetStage` | `SQL`, `SAO` or `Customer` |
 
 ---
 
@@ -261,10 +242,51 @@ flowchart LR
 
 ## 7. Code
 
-The `code/` folder holds the three workflow scripts. Each code action needs the secret `PRIVATE_APP_TOKEN` attached **on that individual action**. The private app needs read and write scopes for contacts, deals and the custom object.
-
 | File | Used in | Inputs |
 |---|---|---|
 | `code/hubspot_close_previous_lifecycle_stage.js` | Contact workflows (SQL, SAO, Customer) | `contactId`, `currentLifecycleStageId` |
 | `code/hubspot_deal_associate_lifecycle_stage_to_contacts.js` | Deal workflows | `dealId`, `lifecycleStageId` |
 | `code/hubspot_catch_up_missing_lifecycle_stages.js` | Deal catch-up workflow | `dealId`, `targetStage` |
+
+Each script reads its token from `process.env.PRIVATE_APP_TOKEN`. Attach a secret with that exact name to **every individual code action**; the secret is not stored in this repository.
+
+---
+
+## 8. Configuration
+
+Every script has a `CONFIG` block at the top. Fill in the values for your portal before use. Placeholders are intentionally generic so this repository contains no portal-specific identifiers.
+
+| Constant | Placeholder | Where to find it |
+|---|---|---|
+| Object type ID | `YOUR_OBJECT_TYPE_ID` | Object settings URL, or `GET /crm/v3/schemas` and read `objectTypeId` |
+| Object API name | `your_lifecycle_stages` | `GET /crm/v3/schemas`, read `name` |
+| Lifecycle → Contact association type ID | `YOUR_LIFECYCLE_TO_CONTACT_ASSOCIATION_TYPE_ID` | `GET /crm/v4/associations/your_lifecycle_stages/contacts/labels` |
+
+Object type IDs follow the form `2-XXXXXXXX`. Use the numeric form in API URLs; the API name only works in the associations schema endpoint.
+
+The private app needs read and write scopes for contacts, deals and the custom object.
+
+---
+
+## 9. Troubleshooting Log
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Date Exited` not set on SAL/SQL | New record counted as the open record, and Contact association not yet present | Exclude the current record; move closing into Contact workflows |
+| `Missing currentLifecycleStageId input` | Input not mapped in the code action | Add the input key and map the enrolled record ID |
+| `Missing PRIVATE_APP_TOKEN secret` | Secret not attached to that action | Add secret named exactly `PRIVATE_APP_TOKEN` per action |
+| `One or more associations are invalid` | Wrong association type ID or direction | Retrieve the label via the associations schema API |
+| HTTP 400 on association lookup | Object API name used in an object URL | Use the numeric object type ID |
+| SQL not closing when SAO is created | SAO record not associated to Contact when trigger evaluated | Use Contact-based workflow on most recent associated stage |
+| Contact skips MQL when added to a Deal | Deal workflow creates only the Deal's stage | Use catch-up workflow |
+
+---
+
+## 10. Known Limitations and Roadmap
+
+- Catch-up handles the first cycle only and refuses Contacts with Recycle history.
+- Backfilled stages carry a catch-up timestamp, not true historic dates.
+- Catch-up records are associated to the Contact only, not the Deal.
+- Concurrent runs could create duplicates; avoid overlapping triggers.
+- Confirm that an enrolment trigger for "Contact added to Deal" exists in your account; otherwise enrol manually.
+- Roadmap: source snapshot property, Recycle cycle handling in catch-up, duplicate-record audit report, dashboard of stage duration by source.
