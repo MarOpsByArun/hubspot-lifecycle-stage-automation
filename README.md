@@ -6,6 +6,37 @@ Automated, reportable lifecycle history for HubSpot using a **Lifecycle Stages c
 
 ---
 
+## Animated lifecycle walkthrough
+
+![Illustrative animation using dummy records: a deal progresses from SAL to SQL, SAO and Customer; lifecycle history records are associated to two contacts and previous stage records receive exit timestamps.](assets/lifecycle-transition-walkthrough.svg)
+
+I reconstructed this sequence from the workflows and scripts in this repository. It uses dummy records and illustrative times, rather than a recording from an employer's HubSpot portal. The animation plays once for 30 seconds; open or reload the image to replay it.
+
+[View the static final state](assets/lifecycle-transition-static.svg)
+
+<details>
+<summary><strong>Read the animation and property effects as text</strong></summary>
+
+1. **Before the transition:** Contacts A and B have separate open SAL history records.
+2. **Deal reaches SQL:** The native deal workflow creates a new SQL Lifecycle Stage Object record and associates it to the deal. The association script links that record to both contacts on the deal.
+3. **Previous stage closes:** Each contact workflow ignores the newly associated record, finds its previous open LSO record and writes `date_exited`. The new SQL record stays open.
+4. **Deal reaches SAO:** The process creates and associates the SAO record, then closes the prior SQL record.
+5. **Deal reaches Customer:** The Customer record is created and associated; the prior SAO record closes. History remains available for stage duration reporting.
+
+| Record | Documented effect |
+| :--- | :--- |
+| Deal | A configured stage transition triggers the native workflow. These JavaScript actions do not update deal properties. |
+| Associated contacts | The new LSO record is associated to each contact on the triggering deal. The scripts do not write the contact's native `lifecyclestage` property. |
+| Lifecycle Stage custom object | The native workflow creates the new stage record; the close-previous script writes `date_exited` on a prior open record. |
+| Company | No company associations or company property writes are implemented in the supplied scripts. |
+| Catch-up branch | Missing stages receive `stage_name`, `name` and `date_entered`; intermediate stages also receive `date_exited`. These records are associated to the contact only. |
+
+This illustrates the main transition path, not every branch. Multiple prior open records cause a skip for review. Catch-up refuses contacts with Recycle history; its timestamps represent the catch-up action, not measured historical stage times.
+
+</details>
+
+---
+
 ## Table of Contents
 
 1. [Business Case](#1-business-case)
