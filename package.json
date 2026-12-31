@@ -1,0 +1,14 @@
+{
+  "name": "hubspot-lifecycle-animation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Illustrative FigJam-based lifecycle animation with fictional scoring and records",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "test": "node tests/model.test.cjs && node tests/layout.test.cjs",
+    "stills": "node scripts/render.cjs --stills",
+    "render": "node scripts/render.cjs media/lifecycle-workflow.mp4"
+  },
+  "engines": {"node": ">=20.9"},
+  "devDependencies": {"@napi-rs/canvas": "0.1.100", "sharp": "0.35.6"}
+}

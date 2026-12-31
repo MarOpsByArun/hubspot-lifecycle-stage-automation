@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HubSpot Lifecycle Journey · Arun Mohan</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#edf2f2;color:#182b30;font:16px system-ui,-apple-system,Arial,sans-serif}main{max-width:1280px;margin:24px auto;padding:0 16px}canvas{display:block;width:100%;height:auto;border-radius:20px;background:#f8faf8;box-shadow:0 12px 50px #122c3014}nav{display:flex;align-items:center;gap:12px;padding:16px 0;flex-wrap:wrap}button,select{border:1px solid #b9cdce;border-radius:8px;padding:10px 14px;font:inherit;background:white;color:#16363a;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #087f80;outline-offset:3px}button.primary{background:#087f80;color:white}input[type=range]{flex:1;min-width:160px;accent-color:#087f80}#time{font-variant-numeric:tabular-nums}details{background:white;border:1px solid #d5e0df;border-radius:12px;padding:18px;margin:12px 0}summary{cursor:pointer;font-weight:650}li{margin:12px 0}p{line-height:1.55}.note{font-size:14px;color:#496469}a{color:#087f80}body.render main{margin:0;padding:0}body.render nav,body.render details,body.render .note{display:none}body.render canvas{border-radius:0;box-shadow:none}
+</style></head>
+<body><main>
+<canvas id="c" width="1280" height="720" role="img" aria-label="Animated lifecycle workflow. Use the chapter selector or read the transcript below."></canvas>
+<nav aria-label="Playback controls"><button id="play" class="primary">Play</button><button id="restart">Restart</button><input id="seek" type="range" min="0" value="0" aria-label="Seek animation"><span id="time"></span><select id="chapters" aria-label="Choose chapter"></select></nav>
+<p class="note">Illustrative reconstruction using fictional people, IDs, dates and scoring. No employer data. Silent playback. Company properties remain unchanged.</p>
+<details><summary>Read the animation as text</summary><ol id="transcript"></ol></details>
+<details><summary>Scoring and implementation boundaries</summary><p>MQL requires TAM fit, an eligible buying role and a score at or above the illustrative threshold. VP and C-level titles receive a higher example score; managers and technical evaluators can still qualify. Negative scoring and decay exist but are outside this short qualification example. Unsubscribed status is not permission to send marketing.</p><p>Multi-deal precedence, duplicate-import handling and engagement reset are proposed demonstration rules. Backfill is reconstructed history. This player makes no HubSpot API calls and does not claim that deal changes automatically advance every associated contact.</p></details>
+</main>
+<script>
+/* Fictional animation model. No HubSpot API calls or production scoring values. */
+(function (root) {
+  'use strict';
+  const stages = ['Prospect', 'MQL', 'SAL', 'SQL', 'SAO', 'Customer', 'Recycle'];
+  const scoring = { threshold: 70, windowDays: 30, eventWindowDays: 90,
+    signals: [
+      {label:'Eligible VP buying role', points:10},
+      {label:'Purchasing authority', points:5},
+      {label:'3 home page visits', points:5},
+      {label:'2 product page visits', points:10},
+      {label:'1 attended event', points:15},
+      {label:'Email open', points:2},
+      {label:'Email click', points:5},
+      {label:'Email reply', points:10},
+      {label:'Asset download', points:8}
+    ] };
+  const scoreTotal = scoring.signals.reduce((n,s)=>n+s.points,0);
+  function qualifies({tam,eligibleRole,score}) { return Boolean(tam && eligibleRole && score >= scoring.threshold); }
+  function createContact(id, firstName, companyId) {
+    return { id, firstName, companyId, stage:null, cycle:1, history:[], events:[], engagementScore:0 };
+  }
+  function transition(contact, stage, at, source, dealIds=[], reconstructed=false) {
+    if (!stages.includes(stage)) throw new Error('Unknown stage');
+    const time = typeof at==='number' ? at : Date.parse(at);
+    if (!Number.isFinite(time)) throw new Error('Invalid timestamp');
+    const prior = contact.history.at(-1);
+    if (prior && time < prior.entered) throw new Error('Time cannot go backwards');
+    if (prior && prior.exited===null) {
+      prior.exited=time; prior.durationMs=prior.reconstructed?null:time-prior.entered;
+    }
+    const contactOffset=(Number(contact.id.replace(/\D/g,''))-101)*1000;
+    const id=String(78738783+contactOffset+contact.history.length);
+    const record={id,name:stage.toLowerCase()+'-'+contact.firstName+'-'+id,stage,cycle:contact.cycle,
+      entered:time,exited:null,durationMs:null,source,contactId:contact.id,companyId:contact.companyId,
+      dealIds:[...dealIds],reconstructed};
+    contact.history.push(record); contact.stage=stage; return record;
+  }
+  function reenter(contact,event,at) {
+    if(contact.stage!=='Recycle') throw new Error('Re-entry requires Recycle');
+    if(event.kind==='event' && contact.events.includes(event.value)) return false;
+    if(event.kind==='event') contact.events.push(event.value);
+    contact.engagementScore=0; contact.cycle++;
+    transition(contact,'Prospect',at,event.value,[]); return true;
+  }
+  function backfill(contact,target,at,dealId) {
+    const end=stages.indexOf(target);
+    if(end<0||end>5||contact.history.length) throw new Error('Demo backfill expects a new contact and active stage');
+    for(let i=0;i<=end;i++) transition(contact,stages[i],at,'Deal association catch-up',[dealId],true);
+    return contact.history;
+  }
+  function resolveActiveStage(deals,activeCustomer) {
+    if(activeCustomer) return 'Customer';
+    const active=deals.filter(d=>d.active&&!d.lost).map(d=>d.stage).filter(s=>stages.indexOf(s)>=0&&stages.indexOf(s)<=5);
+    return active.length?active.reduce((a,b)=>stages.indexOf(a)>stages.indexOf(b)?a:b):'Recycle';
+  }
+  function addCalendarMonths(dateString,months) {
+    const d=new Date(dateString); const day=d.getUTCDate();
+    d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth()+months);
+    const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();
+    d.setUTCDate(Math.min(day,last)); return d.toISOString();
+  }
+  function recycleEligible({now,expiry,activeRenewal,otherActiveContract}) {
+    return !activeRenewal&&!otherActiveContract&&Date.parse(now)>=Date.parse(addCalendarMonths(expiry,2));
+  }
+  function buildJourney() {
+    const c=createContact('C-101','Rahul','CO-201'); const snapshots=[];
+    const record=(stage,when,source,dealIds=[])=>{
+      transition(c,stage,when,source,dealIds);
+      snapshots.push(JSON.parse(JSON.stringify(c))); return c;
+    };
+    record('Prospect','2027-01-01T09:00:00Z','Form submission');
+    record('MQL','2027-01-02T09:00:00Z','Illustrative scoring gate');
+    record('SAL','2027-01-03T09:00:00Z','BDR qualification');
+    record('SQL','2027-01-04T09:00:00Z','Meeting + deal creation',['D-301']);
+    record('SAO','2027-01-06T09:00:00Z','Requirements + contract sent',['D-301']);
+    record('Customer','2027-01-09T09:00:00Z','Closed Won; payment assumed',['D-301']);
+    record('Recycle','2027-04-28T09:00:00Z','Contract expiry + 2 calendar months',['D-301']);
+    reenter(c,{kind:'event',value:'202705-cloud-forum'},'2027-05-01T09:00:00Z');
+    snapshots.push(JSON.parse(JSON.stringify(c)));
+    const late=createContact('C-102','Maya','CO-201');
+    backfill(late,'SQL','2027-01-04T10:00:00Z','D-301');
+    return { snapshots,late };
+  }
+  const api={stages,scoring,scoreTotal,qualifies,createContact,transition,reenter,backfill,resolveActiveStage,addCalendarMonths,recycleEligible,buildJourney};
+  if(typeof module!=='undefined') module.exports=api;
+  root.LifecycleModel=api;
+})(typeof globalThis!=='undefined'?globalThis:this);
+
+</script>
+<script>
+/* Shot data doubles as the storyboard and accessible transcript. */
+globalThis.SHOTS=[
+ {key:'intro',duration:6,stage:0,title:'Every stage leaves a history record.',sub:'A fictional contact journey through qualification, revenue and re-entry.',snapshot:0},
+ {key:'prospect',duration:7,stage:0,title:'1. A new contact becomes a Prospect.',sub:'A form submission creates Rahul’s first lifecycle history record.',snapshot:0},
+ {key:'fit',duration:7,stage:0,title:'Fit is a gate. Engagement is a score.',sub:'TAM fit and an eligible buying role are required for MQL qualification.',snapshot:0},
+ {key:'score',duration:14,stage:0,title:'Signals build the qualification score.',sub:'All points, counts and time windows below are fictional examples.',snapshot:0},
+ {key:'mql',duration:6,from:0,stage:1,title:'2. Fit + role + threshold = MQL.',sub:'Close the Prospect record and open a separate MQL history record.',snapshot:1},
+ {key:'sal',duration:7,from:1,stage:2,title:'3. The BDR accepts the lead as SAL.',sub:'The required selected DISCO / MEDPICC criteria are confirmed.',snapshot:2},
+ {key:'sql',duration:7,from:2,stage:3,title:'4. A confirmed meeting and deal create SQL.',sub:'Both conditions must be present. The history record links to the deal.',snapshot:3},
+ {key:'sao',duration:7,from:3,stage:4,title:'5. Requirements gathered. Contract sent.',sub:'Both milestones establish SAO. A new history record opens.',snapshot:4},
+ {key:'customer',duration:7,from:4,stage:5,title:'6. Closed Won establishes Customer.',sub:'The contract is signed. Payment is assumed received in this example.',snapshot:5},
+ {key:'grace',duration:8,stage:5,title:'Expiry starts a two-month grace period.',sub:'An active renewal or another active contract prevents recycling.',snapshot:5},
+ {key:'recycle',duration:7,from:5,stage:6,title:'7. No active contract: enter Recycle.',sub:'After the grace period, close Customer history and open Recycle.',snapshot:6},
+ {key:'reentry',duration:8,from:6,stage:0,title:'A genuinely new action starts cycle two.',sub:'Preserve old history. Reset engagement and recheck fit and role.',snapshot:7},
+ {key:'reject',duration:7,from:1,stage:6,title:'Disqualification also leads to Recycle.',sub:'MQL or SAL disqualification opens a Recycle history record.',branch:'qualification'},
+ {key:'lost',duration:8,from:3,stage:6,title:'Closed Lost can recycle SQL or SAO.',sub:'First check for another active deal or a customer relationship.',branch:'lost'},
+ {key:'catchup',duration:10,stage:3,title:'A new contact joins a deal already at SQL.',sub:'Create missing history, but never invent historical elapsed time.',late:true},
+ {key:'precedence',duration:8,stage:4,title:'Multiple deals need explicit precedence.',sub:'Proposed demonstration rules protect active customer relationships.',snapshot:4},
+ {key:'outro',duration:6,stage:0,title:'A complete journey. A new cycle. An audit trail.',sub:'Stage duration is exit time minus entry time, for each individual visit.',snapshot:7}
+];
+
+</script>
+<script>
+'use strict';
+// Derived from the skill starter's draw(frame) contract and claim-based layout.
+const W=1280,H=720,FPS=20,cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const M=LifecycleModel,journey=M.buildJourney(),P={paper:'#f8faf8',ink:'#182b30',muted:'#50676b',teal:'#087f80',bright:'#22c1c3',amber:'#fdbb2d',line:'#d8e3df',white:'#ffffff',soft:'#e3f4ef',red:'#ae4437'};
+let elapsed=0;SHOTS.forEach(s=>{s.start=elapsed;elapsed+=s.duration;s.end=elapsed;});
+const DUR=elapsed,FRAMES=Math.round(DUR*FPS),BPM=60;
+const SECTIONS=SHOTS.map(s=>({start:s.start,end:s.end,key:s.key}));
+const EVENTS=SHOTS.map(s=>[s.start,s.key]);
+const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v));
+const lerp=(a,b,t)=>a+(b-a)*t;
+const ease=t=>1-Math.pow(1-clamp(t),3);
+let claims=[],currentFrame=0;
+function claim(x,y,w,h,kind='text',label=''){if(ctx.globalAlpha>.1)claims.push({x,y,w,h,kind,label,id:label});}
+function rect(x,y,w,h,fill=P.white,r=16,stroke=null){ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke();}}
+function txt(s,x,y,size=20,color=P.ink,weight=400,align='left'){
+ ctx.font=`${weight} ${size}px Inter, Arial, sans-serif`;ctx.fillStyle=color;ctx.textBaseline='alphabetic';ctx.textAlign=align;
+ ctx.fillText(s,x,y);const width=ctx.measureText(s).width;claim(align==='center'?x-width/2:x,y-size*.82,width,size*1.1,'text',s);
+}
+function wrap(s,x,y,max,size=20,color=P.muted,weight=400,line=29){
+ ctx.font=`${weight} ${size}px Inter, Arial,sans-serif`;let row='',yy=y;
+ for(const word of s.split(' ')){const next=(row+' '+word).trim();if(ctx.measureText(next).width>max&&row){txt(row,x,yy,size,color,weight);yy+=line;row=word;}else row=next;}if(row)txt(row,x,yy,size,color,weight);return yy+line;
+}
+function line(points,color=P.line,width=3,progress=1){
+ const lengths=points.slice(1).map((p,i)=>Math.hypot(p[0]-points[i][0],p[1]-points[i][1]));let remain=lengths.reduce((a,b)=>a+b,0)*clamp(progress);
+ ctx.beginPath();ctx.moveTo(...points[0]);for(let i=0;i<lengths.length;i++){const f=Math.min(1,remain/lengths[i]);ctx.lineTo(lerp(points[i][0],points[i+1][0],f),lerp(points[i][1],points[i+1][1],f));remain-=lengths[i];if(remain<=0)break;}ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+}
+function dot(x,y,r,color){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();}
+function pill(s,x,y,w,color=P.soft,ink=P.teal){rect(x,y,w,34,color,17);txt(s,x+w/2,y+23,15,ink,700,'center');}
+function branchContact(kind,later=false){const c=M.createContact(kind==='qualification'?'C-103':'C-104',kind==='qualification'?'Lea':'Asha','CO-202');M.transition(c,'Prospect','2027-01-01','Form');M.transition(c,'MQL','2027-01-02','Scoring');if(kind==='lost'||later)M.transition(c,'SAL','2027-01-03','BDR');if(kind==='lost'){M.transition(c,'SQL','2027-01-04','Meeting + deal',['D-302']);if(later)M.transition(c,'SAO','2027-01-05','Requirements + contract',['D-302']);}M.transition(c,'Recycle',later?'2027-01-06':'2027-01-05',kind==='lost'?'Closed Lost':'BDR disqualification',kind==='lost'?['D-302']:[]);return c;}
+const branches={qualification:[branchContact('qualification'),branchContact('qualification',true)],lost:[branchContact('lost'),branchContact('lost',true)]};
+function activeContact(s,t){return s.late?journey.late:s.branch?branches[s.branch][t>=(s.branch==='lost'?3.6:3)?1:0]:journey.snapshots[s.snapshot??0];}
+function stageRail(s,t){
+ const xs=M.stages.map((_,i)=>98+i*180),y=183;
+ line(xs.map(x=>[x,y]),P.line,3);
+ if(s.key==='reentry') line([[xs[6],207],[xs[6],247],[xs[0],247],[xs[0],207]],P.amber,3,ease(t/1.2));
+ const from=s.branch==='qualification'&&t>=3?2:s.branch==='lost'&&t>=3.6?4:s.from;
+ if(from!==undefined&&s.key!=='reentry')line([[xs[from],y],[xs[s.stage],y]],P.bright,4,ease(t/1.25));
+ for(let i=0;i<7;i++){
+  const is=i===s.stage;dot(xs[i],y,22,is?P.teal:'#e7eeeb');txt(String(i+1),xs[i],y+7,20,is?P.white:P.muted,700,'center');
+  txt(M.stages[i],xs[i],229,18,is?P.teal:P.muted,is?700:400,'center');
+ }
+ if(from!==undefined&&s.key!=='reentry'){
+  const p=ease(t/1.25);dot(lerp(xs[from],xs[s.stage],p),y-32,7,P.amber);
+ }
+ if(s.key==='reentry'){const p=ease(t/1.2);dot(lerp(xs[6],xs[0],p),247,6,P.amber);}
+}
+function dateLabel(ms){return new Date(ms).toISOString().slice(5,16).replace('T',' ');}
+function durationLabel(r){if(r.reconstructed)return 'Reconstructed';if(r.exited===null)return 'Open';const hours=r.durationMs/3600000,n=Math.round(hours>=24?hours/24:hours);return `${n} ${hours>=24?'day':'hour'}${n===1?'':'s'}`;}
+function history(c,t,s){
+ rect(814,278,418,364,P.white,18,P.line);
+ txt('LIFECYCLE HISTORY',838,310,13,P.muted,700);
+ const now=c.history.at(-1);txt(now.name,838,342,17,P.teal,700);
+ txt(`Cycle ${c.cycle} · ${c.firstName} · ${c.id}`,838,371,17,P.ink,600);
+ txt('Entered',838,409,14,P.muted);txt(dateLabel(now.entered),1004,409,16);
+ txt('Exited',838,436,14,P.muted);txt('Open',1004,436,16,P.teal,600);
+ txt('Source',838,463,14,P.muted);wrap(now.source,1004,463,198,14,P.ink,400,20);
+ line([[838,494],[1208,494]],P.line,1);
+ txt('PREVIOUS VISIT',838,518,11,P.muted,700);txt('EXITED',970,518,11,P.muted,700);txt('DURATION',1108,518,11,P.muted,700);
+ const prior=c.history.slice(0,-1).slice(-3);
+ if(!prior.length)txt('First record in this cycle',838,550,16,P.muted);
+ prior.forEach((r,i)=>{txt(r.stage,838,550+i*28,15);txt(dateLabel(r.exited),970,550+i*28,12,P.muted);txt(durationLabel(r),1108,550+i*28,12,P.muted);});
+ if(s.late)txt('All missing stages marked reconstructed',838,628,13,P.red,600);
+}
+function checkRow(label,value,y,delay,t,color=P.teal){const a=ease((t-delay)/.45);ctx.save();ctx.globalAlpha=a;rect(72,y-24,688,46,P.paper,10);dot(92,y-2,5,color);txt(label,110,y+4,19,P.ink,600);txt(value,720-ctx.measureText(value).width,y+4,18,color,700);ctx.restore();}
+function content(s,t,c){
+ const x=72;rect(48,278,742,364,P.white,18,P.line);
+ if(s.key==='intro'){
+  txt('RAHUL · FICTIONAL CONTACT',x,316,13,P.muted,700);txt('One contact. Every stage visit.',x,365,31,P.ink,700);
+  wrap('Follow qualification, deal milestones and a return from Recycle. Each visit gets its own history record.',x,408,660,23,P.muted,400,34);
+  pill('Contacts',x,544,140);pill('Companies',230,544,155);pill('Deals',405,544,120);pill('Stage history',545,544,186,'#fff2cb','#705200');
+ }else if(s.key==='prospect'){
+  txt('A NEW CRM RECORD',x,316,13,P.muted,700);txt('Form submitted',x,363,32,P.teal,700);
+  checkRow('Contact created','C-101',411,.2,t);checkRow('Company associated','CO-201',465,.6,t);checkRow('Prospect history created','78738783',519,1,t);
+  wrap('Event imports and BDR additions are alternative entry routes.',x,599,660,18);
+ }else if(s.key==='fit'){
+  txt('TWO REQUIRED GATES',x,316,13,P.muted,700);
+  checkRow('TAM fit','PASS',368,.1,t);checkRow('Eligible buying role','PASS',422,.5,t);
+  wrap('Revenue, region, industry and employee count establish TAM fit.',x,485,650,21);
+  wrap('Managers and technical evaluators can qualify. VP / C-level titles receive a higher illustrative score.',x,550,650,20);
+ }else if(s.key==='score'){
+  const step=Math.max(0,t-.4)/1.15,n=Math.min(9,Math.floor(step)+1),prior=M.scoring.signals.slice(0,n-1).reduce((a,v)=>a+v.points,0);const total=step>=9?70:prior+Math.round(M.scoring.signals[n-1].points*ease(step-Math.floor(step)));
+  txt('ILLUSTRATIVE SCORING ONLY',x,312,13,P.red,700);
+  M.scoring.signals.forEach((r,i)=>{ctx.save();ctx.globalAlpha=i<n?1:.22;txt(r.label,x,347+i*30,18);txt('+'+r.points,400,347+i*30,18,P.teal,700);ctx.restore();});
+  txt(String(total),602,402,76,P.teal,700,'center');txt('of 70 points',602,439,20,P.muted,400,'center');
+  rect(487,466,230,10,P.line,5);rect(487,466,230*total/70,10,P.bright,5);
+  txt('30-day activity window',602,518,16,P.muted,400,'center');txt('90-day event window',602,544,16,P.muted,400,'center');
+  txt('Threshold + fit gates',602,590,19,total>=70?P.teal:P.muted,700,'center');
+ }else if(s.key==='mql'){
+  txt('QUALIFICATION COMPLETE',x,316,13,P.muted,700);
+  checkRow('TAM fit','PASS',368,.1,t);checkRow('Eligible role','PASS',422,.45,t);checkRow('Illustrative score','70 / 70',476,.8,t);
+  txt('Prospect exits → MQL enters',x,570,29,P.teal,700);txt('Separate records preserve the visit history.',x,608,19,P.muted);
+ }else if(['sal','sql','sao','customer'].includes(s.key)){
+  const rules={sal:[['Selected DISCO / MEDPICC criteria','Confirmed'],['BDR qualification','SAL accepted']],sql:[['Meeting','Confirmed'],['Deal D-301','Created']],sao:[['Requirements','Gathered'],['Contract','Sent']],customer:[['Deal D-301','Closed Won'],['Contract','Signed']]};
+  txt('CONTACT-SPECIFIC MILESTONES',x,316,13,P.muted,700);
+  rules[s.key].forEach((r,i)=>checkRow(r[0],r[1],373+i*63,.2+i*.6,t));
+  txt(`${M.stages[s.from]} exits → ${M.stages[s.stage]} enters`,x,537,30,P.teal,700);
+  wrap(s.key==='customer'?'Payment is assumed received for this demonstration.':s.key==='sal'?'Only the required selected criteria are shown; no confidential playbook checklist.':'The prior record gets an exit time. The new record begins its own measured visit.',x,581,660,20);
+ }else if(s.key==='grace'){
+  txt('CONTRACT EXPIRY',x,316,13,P.muted,700);txt('28 February → 28 April',x,365,32,P.ink,700);
+  txt('Two calendar months',x,407,23,P.teal,700);line([[86,453],[731,453]],P.line,7);line([[86,453],[731,453]],P.bright,7,ease(t/3));
+  checkRow('Active renewal','None',512,.6,t);checkRow('Another active contract','None',567,1.1,t);
+ }else if(s.key==='recycle'){
+  txt('NO ACTIVE CUSTOMER PROTECTION',x,316,13,P.muted,700);txt('Customer → Recycle',x,372,35,P.teal,700);
+  wrap('The grace period has elapsed. The Customer visit closes and a separate Recycle visit opens.',x,425,655,24,P.muted,400,35);
+  pill('History retained',x,556,195);pill('Cycle 1',291,556,135,'#fff2cb','#705200');
+ }else if(s.key==='reentry'){
+  txt('A NEW EVENT VALUE IS ADDED',x,316,13,P.muted,700);txt('202705-cloud-forum',x,365,31,P.teal,700);
+  checkRow('events attended','New value',421,.2,t);checkRow('Engagement score','Reset',475,.7,t);checkRow('TAM + role gates','Recheck',529,1.1,t);
+  txt('Cycle 2 opens; cycle 1 stays intact.',x,605,23,P.ink,600);
+ }else if(s.key==='reject'){
+  txt('ALTERNATIVE JOURNEY · LEA',x,316,13,P.muted,700);txt('Qualification does not hold.',x,368,31,P.ink,700);
+  const origin=t<3?'MQL':'SAL';pill(origin,x,408,145);txt('→',250,433,35,P.teal,700);pill('Recycle',302,408,190,'#fff2cb','#705200');
+  wrap('A BDR disqualification closes the current visit. A new Recycle record records the reason.',x,506,650,23);
+  txt('Reactivation must be a genuinely new action.',x,605,20,P.muted);
+ }else if(s.key==='lost'){
+  txt('ALTERNATIVE JOURNEY · ASHA',x,316,13,P.muted,700);const origin=t<3.6?'SQL':'SAO';txt(`${origin} deal → Closed Lost`,x,369,32,P.red,700);
+  checkRow('Other active deal','None',429,.2,t);checkRow('Active customer relationship','None',487,.7,t);
+  txt('Contact enters Recycle.',x,576,31,P.teal,700);
+  txt('Another active relationship would change this outcome.',x,612,18,P.muted);
+ }else if(s.key==='catchup'){
+  txt('MAYA JOINS D-301 AT SQL',x,316,13,P.muted,700);const count=Math.min(4,Math.floor(t/1.3)+1);
+  ['Prospect','MQL','SAL','SQL'].forEach((stage,i)=>{ctx.save();ctx.globalAlpha=i<count?1:.18;rect(x+i*170,357,154,90,P.paper,12);txt(stage,x+i*170+77,393,22,P.teal,700,'center');txt('Backfilled',x+i*170+77,422,15,P.muted,400,'center');ctx.restore();});
+  wrap('Missing records use the association timestamp. Reconstructed durations are not measured historical time.',x,500,660,24);
+  txt('Existing contacts are not bulk advanced by this action.',x,608,19,P.muted);
+ }else if(s.key==='precedence'){
+  txt('PROPOSED DEMONSTRATION RULES',x,316,13,P.red,700);
+  checkRow('Active customer relationship','Customer wins',369,.2,t);
+  checkRow('No active customer: SQL + SAO','SAO wins',432,.7,t);
+  checkRow('Company properties','Unchanged',495,1.2,t);
+  wrap('Apply these rules per contact after its qualifying update. A deal change is not a blanket contact update.',x,569,660,20);
+ }else{
+  txt('WHAT THE RECORD PRESERVES',x,316,13,P.muted,700);
+  checkRow('Entry + exit timestamps','Per visit',365,.1,t);checkRow('Duration = exit − entry','Measured time',419,.4,t);checkRow('Source + associations','Traceable',473,.7,t);
+  txt('Old history stays. A new cycle begins.',x,570,28,P.teal,700);txt('Company properties stay unchanged.',x,608,20,P.muted);
+ }
+}
+function draw(frame){
+ currentFrame=clamp(frame,0,FRAMES-1);const time=currentFrame/FPS;
+ const s=SHOTS.find(s=>time>=s.start&&time<s.end)||SHOTS.at(-1),t=time-s.start,c=activeContact(s,t);claims=[];
+ ctx.clearRect(0,0,W,H);ctx.fillStyle=P.paper;ctx.fillRect(0,0,W,H);
+ rect(48,28,5,71,P.amber,2);txt('HUBSPOT LIFECYCLE JOURNEY',70,46,13,P.teal,700);
+ txt(s.title,70,91,34,P.ink,700);txt(s.sub,70,129,20,P.muted);
+ stageRail(s,t);content(s,t,c);history(c,t,s);
+ txt('Contact '+c.id,50,680,16,P.ink,600);txt('Company '+c.companyId+' · associated; unchanged',300,680,16,P.muted);
+ txt('Deal '+(c.history.at(-1).dealIds.join(', ')||'not yet associated'),850,680,16,P.muted);
+ txt('Fictional records, dates and scoring · No employer data · Proposed rules are labelled',50,710,13,P.muted);
+ window.LAYOUT=claims;window.CURRENT_SCENE=s.key;window.CURRENT_CONTACT=c;
+}
+Object.assign(window,{draw,FPS,FRAMES,DUR,CUES:SHOTS.map(s=>s.start),SHOTS,SECTIONS,EVENTS,BPM});
+const render=new URLSearchParams(location.search).has('render');if(render)document.body.classList.add('render');
+const play=document.getElementById('play'),seek=document.getElementById('seek'),chapters=document.getElementById('chapters'),timeLabel=document.getElementById('time');
+seek.max=FRAMES-1;SHOTS.forEach((s,i)=>{const o=document.createElement('option');o.value=i;o.textContent=s.title;chapters.appendChild(o);const li=document.createElement('li');li.textContent=s.title+' '+s.sub;document.getElementById('transcript').appendChild(li);});
+let playing=false,last=0,position=0;
+function ui(){seek.value=currentFrame;timeLabel.textContent=Math.floor(currentFrame/FPS)+'s / '+DUR+'s';chapters.value=SHOTS.findIndex(s=>currentFrame/FPS>=s.start&&currentFrame/FPS<s.end);}
+function seekTo(f){position=clamp(f,0,FRAMES-1);draw(position);ui();}
+play.onclick=()=>{playing=!playing;if(position>=FRAMES-1)position=0;last=0;play.textContent=playing?'Pause':'Play';};
+document.getElementById('restart').onclick=()=>{playing=false;play.textContent='Play';seekTo(0);};
+seek.oninput=()=>{playing=false;play.textContent='Play';seekTo(Number(seek.value));};
+chapters.onchange=()=>{playing=false;play.textContent='Play';seekTo(SHOTS[Number(chapters.value)].start*FPS);};
+function tick(ts){if(playing){if(last)position+=(ts-last)/1000*FPS;if(position>=FRAMES-1){position=FRAMES-1;playing=false;play.textContent='Play';}draw(position);ui();}last=ts;requestAnimationFrame(tick);}
+draw(0);ui();if(!render)requestAnimationFrame(tick);
+</script></body></html>
