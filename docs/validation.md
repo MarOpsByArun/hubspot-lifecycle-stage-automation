@@ -28,4 +28,4 @@ I have not connected this demonstration to a live HubSpot portal. The tests veri
 
 The source uses system font fallback rather than downloading a font at playback. Different browser fonts can alter line lengths. The MP4 has fixed rendered typography. On a small screen, use full-screen video or the text transcript; the canvas scales rather than reflowing its internal layout.
 
-The repository replacement is prepared on a review branch. Old HubSpot API scripts and the earlier walkthrough are removed from that branch so they cannot be mistaken for an implementation of the clarified rules. The main branch remains unchanged until review approval.
+The reviewed replacement was published to the main branch through [pull request #1](https://github.com/MarOpsByArun/hubspot-lifecycle-stage-automation/pull/1) after approval. The earlier HubSpot API scripts and walkthrough were removed so they cannot be mistaken for an implementation of the clarified rules. Previous versions remain recoverable through Git history.
