@@ -6,13 +6,15 @@ I rebuilt this walkthrough from my lifecycle FigJam board and the business rules
 
 <a id="animated-lifecycle-walkthrough"></a>
 
-[![Animated excerpt of the lifecycle journey](media/lifecycle-preview.gif)](media/lifecycle-workflow.mp4)
+[![Animated excerpt of the lifecycle journey](media/lifecycle-preview.gif)](https://maropsbyarun.github.io/hubspot-lifecycle-stage-automation/lifecycle-workflow.html)
 
 The looping preview is an accelerated excerpt from MQL through Customer. The full video below runs at the intended reading pace and covers all seven stages and the alternative paths. [View a static frame](media/lifecycle-poster.png).
 
-**[Watch or download the full video](media/lifecycle-workflow.mp4)** · **[Download the interactive player](lifecycle-workflow.html)** · **[Read the complete rules](docs/workflow-rules.md)**
+**[Open the live interactive player →](https://maropsbyarun.github.io/hubspot-lifecycle-stage-automation/lifecycle-workflow.html)**
 
-Download the HTML file and open it locally for play, pause, seeking and chapter selection. GitHub displays HTML source rather than running this player. The video is silent, 1280 × 720, 20 fps and 2 minutes 10 seconds long. A written transcript is available in the player and [storyboard](docs/storyboard.md).
+[Watch or download the full video](media/lifecycle-workflow.mp4) · [Download the HTML player](lifecycle-workflow.html) · [Read the complete rules](docs/workflow-rules.md)
+
+Use the live player for play, pause, seeking and chapter selection directly in your browser. You can also download the HTML file and open it locally. The video is silent, 1280 × 720, 20 fps and 2 minutes 10 seconds long. A written transcript is available in the player and [storyboard](docs/storyboard.md).
 
 ## The journey
 
