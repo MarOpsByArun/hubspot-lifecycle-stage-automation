@@ -9,10 +9,40 @@ function roof(x,y,w,h,col){for(let j=0;j<h;j++){const half=Math.ceil(w/2*j/h);R(
 const h=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 function plant(x,y,col,scale=1){const p=(a,b,w,hh,c)=>R(x+a*scale,y+b*scale,w*scale,hh*scale,c);p(10,9,2,22,'#476a47');p(1,2,9,6,col);p(5,7,7,5,col);p(12,0,8,7,col);p(12,11,11,6,col);p(5,18,7,5,col);p(3,27,19,4,'#b86a4b');p(5,31,15,12,'#d89565');p(5,31,4,10,'#edb282');}
 function cloud(x,y,col){R(x,y+3,28,8,col);R(x+6,y,14,13,col);R(x-5,y+6,10,5,col);R(x+20,y+5,16,6,col);}
-function cathedral(x,y,night){const stone=night?'#30364e':'#58666c',shade=night?'#22283e':'#455259',detail=night?'#dec789':'#859297';
- // The twin Gothic spires and traceried towers of Cologne Cathedral.
- for(const a of [0,39]){roof(x+a,y,19,34,stone);R(x+a+3,y+28,13,48,stone);R(x+a+1,y+50,17,27,stone);R(x+a+3,y+54,3,23,shade);for(let z=0;z<3;z++){R(x+a+5+z*4,y+38,2,8,detail);R(x+a+5+z*4,y+58,2,11,detail);}R(x+a+9,y-4,1,7,stone);R(x+a+6,y+5,7,1,detail);}
- roof(x+13,y+33,34,16,shade);R(x+16,y+47,27,30,stone);disk(x+29,y+55,6,shade);disk(x+29,y+55,4,detail);R(x+29,y+51,1,9,stone);R(x+25,y+55,9,1,stone);roof(x+24,y+63,12,8,shade);R(x+24,y+69,12,8,shade);R(x-9,y+74,76,6,shade);
+function cathedral(x,y,night){
+ // One connected cathedral seen obliquely from the Rhine: a close western
+ // twin-spire facade, with the long nave and flying buttresses to its right.
+ const bx=x-35,stone=night?'#39404b':'#646b68',shade=night?'#242b39':'#404b50',edge=night?'#8f876b':'#8c8c78',light=night?'#d9b879':'#a3a18a',roofCol=night?'#303b47':'#53646b';
+ function lancet(cx,top,w,h){roof(cx-w/2,top,w,4,shade);R(cx-w/2,top+3,w,h-3,shade);R(cx-w/2+1,top+4,1,h-5,light);R(cx,top+5,1,h-5,edge);}
+ // The nave is attached to the facade, not a third freestanding church.
+ R(bx+3,y+62,111,27,stone);
+ for(let i=0;i<68;i++){const drop=Math.floor(i*.10);R(bx+44+i,y+51+drop,1,13,roofCol);R(bx+44+i,y+64+drop,1,23-drop,stone);}
+ R(bx+44,y+62,68,2,edge);
+ for(let i=0;i<7;i++){
+  const xx=bx+48+i*9,drop=Math.floor(i*.7);
+  lancet(xx+2,y+67+drop,4,14-drop);
+  R(xx-2,y+63+drop,2,23-drop,edge);R(xx-3,y+70+drop,1,12-drop,shade);
+  R(xx-3,y+60+drop,3,3,stone);roof(xx-4,y+54+drop,5,7,stone);
+  R(xx-2,y+53+drop,1,5,light);
+  for(let j=0;j<6;j++)R(xx-5+Math.floor(j/2),y+68+drop+j,2,1,edge);
+ }
+ // Shared western facade spans the space beneath both spires.
+ R(bx+4,y+46,44,43,stone);roof(bx+15,y+51,23,13,shade);
+ R(bx+17,y+62,20,24,stone);
+ for(const cx of [bx+12,bx+37]){
+  R(cx-9,y+40,19,47,stone);R(cx-9,y+43,2,43,shade);R(cx+7,y+44,2,42,edge);
+  // Tall openwork spires, with horizontal stone bands and fine pinnacles.
+  for(let j=0;j<41;j++){const half=1+Math.floor(j*.16);R(cx-half,y+j,half*2+1,1,shade);if(j>8&&j%6<2){R(cx-1,y+j,1,1,light);R(cx+1,y+j,1,1,edge);}if(j>14&&j%7===0){R(cx-half-1,y+j,half*2+3,1,edge);}}
+  R(cx,y-5,1,9,edge);R(cx-2,y-2,5,1,light);
+  for(const a of [-9,9]){roof(cx+a-2,y+32,5,13,stone);R(cx+a,y+31,1,7,edge);}
+  R(cx-7,y+41,15,2,edge);R(cx-7,y+63,15,2,edge);
+  lancet(cx-3,y+46,4,15);lancet(cx+3,y+46,4,15);
+  lancet(cx,y+68,7,18);
+  for(let yy=48;yy<84;yy+=9)R(cx+6,y+yy,2,1,light);
+ }
+ // Tracery, rose window and a continuous lower stone base.
+ roof(bx+17,y+56,18,8,edge);disk(bx+26,y+68,5,shade);disk(bx+26,y+68,3,light);R(bx+26,y+65,1,7,shade);R(bx+23,y+68,7,1,shade);
+ lancet(bx+26,y+76,8,12);R(bx+1,y+87,115,3,shade);R(bx+4,y+87,106,1,edge);
 }
 function outside(s,t){ctx.save();ctx.beginPath();ctx.rect(44,34,254,136);ctx.clip();const night=!s.day,sky=night?(s.twilight?'#655b86':'#17263d'):(s.twilight?'#e7aa8c':s.weather==='fog'?'#bdc9ca':s.cloud>65?'#a1bdc8':'#8fcbd4');
  R(44,34,254,136,sky);for(let j=0;j<4;j++)R(44,34+j*34,254,1,night?'#213047':'#b0dce0');
