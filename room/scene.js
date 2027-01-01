@@ -12,9 +12,9 @@ function cloud(x,y,col){R(x,y+3,28,8,col);R(x+6,y,14,13,col);R(x-5,y+6,10,5,col)
 function cathedral(photo,night){
  if(!photo)return;
  // Use the supplied photograph itself. The silhouette is clipped, never redrawn.
- // At one fifth size the cathedral is distant; its base lies below the sill.
+ // The cathedral dominates the distant low-rise skyline; its base stays below the sill.
  const outline=[[248,433],[252,354],[260,289],[267,232],[275,167],[284,117],[294,57],[297,26],[300,15],[304,29],[308,67],[316,117],[323,168],[328,208],[336,228],[343,269],[350,240],[355,205],[359,164],[366,110],[372,56],[374,25],[377,15],[381,28],[385,66],[392,113],[399,165],[405,213],[412,251],[417,313],[424,433]];
- ctx.save();ctx.translate(134,105);ctx.scale(.2,.2);ctx.translate(-248,-15);
+ ctx.save();ctx.translate(102,76);ctx.scale(.38,.38);ctx.translate(-248,-15);
  ctx.beginPath();outline.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.imageSmoothingEnabled=true;ctx.drawImage(photo,0,0);
  if(night){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(16,28,48,.42)';ctx.fillRect(248,15,176,420);}
  ctx.restore();
@@ -24,7 +24,7 @@ function outside(s,t,photo){ctx.save();ctx.beginPath();ctx.rect(44,34,254,136);c
  if(night){if(s.cloud<65){for(let i=0;i<25;i++){const xx=48+h(i+40)*241,yy=41+h(i+60)*88;R(xx,yy,1+(i%5===0),1,'#dbe6dd');}disk(258,85,9,'#f3e8b6');const shadowOffset=Math.cos(s.moon*Math.PI*2)*8;disk(258+shadowOffset,84,8,sky);}}
  else if(s.cloud<65&&!['rain','snow','fog','storm'].includes(s.weather)){disk(252,87,10,'#fff0b4');R(251,72,2,4,'#f6d893');R(237,86,4,2,'#f6d893');R(264,86,4,2,'#f6d893');}
  for(let i=0;i<(s.cloud>60?6:2);i++){const xx=45+((i*73+t*(s.weather==='fog'?1:3))%254);cloud(xx,76+(i%3)*16,night?'#34435a':s.weather==='fog'?'#d1d9d5':'#dae4dc');}
- R(44,133,254,37,night?'#354553':'#8faeb0');for(let i=0;i<15;i++){const xx=47+i*18,hh=8+Math.floor(h(i+8)*20);R(xx,149-hh,15,hh+16,night?'#384352':'#91a1a0');roof(xx-1,143-hh,17,8,night?'#2a3445':'#7b8d8c');if(night)R(xx+4,146-hh,2,3,'#e1ba76');}
+ R(44,133,254,37,night?'#354553':'#8faeb0');for(let i=0;i<15;i++){const xx=47+i*18,hh=5+Math.floor(h(i+8)*12);R(xx,157-hh,15,hh+8,night?'#384352':'#91a1a0');roof(xx-1,151-hh,17,8,night?'#2a3445':'#7b8d8c');if(night)R(xx+4,154-hh,2,3,'#e1ba76');}
  cathedral(photo,night);
  R(233,149,65,3,night?'#344b51':'#5f8581');for(let i=0;i<4;i++){R(233+i*17,141,2,20,night?'#3f5b5e':'#6d9187');R(236+i*17,135,12,2,night?'#3f5b5e':'#6d9187');R(235+i*17,137,2,7,night?'#3f5b5e':'#6d9187');R(247+i*17,137,2,7,night?'#3f5b5e':'#6d9187');}
  const leaves=s.season==='Autumn'?'#b78052':s.season==='Spring'?'#99b988':'#658d77';for(const xx of [66,276]){R(xx,129,3,40,'#6d675e');if(s.season!=='Winter'){disk(xx,131,12,leaves);disk(xx-6,139,9,leaves);if(s.season==='Spring'){R(xx-7,128,3,3,'#dfb5b4');R(xx+4,135,3,2,'#dfb5b4');}}else{R(xx-7,138,9,2,'#6d675e');R(xx+2,130,7,2,'#6d675e');}}
