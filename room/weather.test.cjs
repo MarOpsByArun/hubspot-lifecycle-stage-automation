@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),w=require('./weather.js');
+assert.equal(w.localParts(Date.parse('2027-01-01T00:30:00Z')).hour,1);
+assert.equal(w.localParts(Date.parse('2027-07-01T00:30:00Z')).hour,2);
+assert.equal(w.localParts(Date.parse('2026-12-31T23:30:00Z')).year,2027);
+assert.equal(w.localParts(Date.parse('2026-12-31T23:30:00Z')).day,1);
+assert.equal(w.category(0),'clear');assert.equal(w.category(null),'unknown');assert.equal(w.category(45),'fog');assert.equal(w.category(75),'snow');assert.equal(w.category(65),'rain');assert.equal(w.category(95),'storm');
+assert.equal(w.season(1),'Winter');assert.equal(w.season(7),'Summer');
+assert.equal(w.calendar({year:2028,month:2}).days,29);
+assert.equal(w.calendar({year:2027,month:2}).days,28);
+assert.equal(w.calendar({year:2027,month:1}).offset,4);
+const now=Date.parse('2027-01-01T12:00:00Z');
+assert.equal(w.context(now,{current:{time:now/1000,weather_code:75,cloud_cover:90,temperature_2m:-2}}).weather,'snow');
+assert.equal(w.context(now,{current:{time:now/1000-10000,weather_code:75}}).live,false);
+assert.equal(w.context(now,null).weather,'unknown');
+assert.equal(w.context(now,null,'night').day,false);assert.equal(w.context(now,null,'sunny').season,'Summer');
+assert(w.context(now,null).moon>=0&&w.context(now,null).moon<1);
+console.log('PASS: Cologne timezone, DST, date rollover, weather categories, seasons, calendar, stale-data fallback and preview modes');
