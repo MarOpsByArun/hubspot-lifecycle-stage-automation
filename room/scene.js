@@ -9,48 +9,23 @@ function roof(x,y,w,h,col){for(let j=0;j<h;j++){const half=Math.ceil(w/2*j/h);R(
 const h=(n)=>{let x=Math.sin(n*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 function plant(x,y,col,scale=1){const p=(a,b,w,hh,c)=>R(x+a*scale,y+b*scale,w*scale,hh*scale,c);p(10,9,2,22,'#476a47');p(1,2,9,6,col);p(5,7,7,5,col);p(12,0,8,7,col);p(12,11,11,6,col);p(5,18,7,5,col);p(3,27,19,4,'#b86a4b');p(5,31,15,12,'#d89565');p(5,31,4,10,'#edb282');}
 function cloud(x,y,col){R(x,y+3,28,8,col);R(x+6,y,14,13,col);R(x-5,y+6,10,5,col);R(x+20,y+5,16,6,col);}
-function cathedral(x,y,night){
- // One connected cathedral seen obliquely from the Rhine: a close western
- // twin-spire facade, with the long nave and flying buttresses to its right.
- const bx=x-35,stone=night?'#39404b':'#646b68',shade=night?'#242b39':'#404b50',edge=night?'#8f876b':'#8c8c78',light=night?'#d9b879':'#a3a18a',roofCol=night?'#303b47':'#53646b';
- function lancet(cx,top,w,h){roof(cx-w/2,top,w,4,shade);R(cx-w/2,top+3,w,h-3,shade);R(cx-w/2+1,top+4,1,h-5,light);R(cx,top+5,1,h-5,edge);}
- // The nave is attached to the facade, not a third freestanding church.
- R(bx+3,y+62,111,27,stone);
- for(let i=0;i<68;i++){const drop=Math.floor(i*.10);R(bx+44+i,y+51+drop,1,13,roofCol);R(bx+44+i,y+64+drop,1,23-drop,stone);}
- R(bx+44,y+62,68,2,edge);
- for(let i=0;i<7;i++){
-  const xx=bx+48+i*9,drop=Math.floor(i*.7);
-  lancet(xx+2,y+67+drop,4,14-drop);
-  R(xx-2,y+63+drop,2,23-drop,edge);R(xx-3,y+70+drop,1,12-drop,shade);
-  R(xx-3,y+60+drop,3,3,stone);roof(xx-4,y+54+drop,5,7,stone);
-  R(xx-2,y+53+drop,1,5,light);
-  for(let j=0;j<6;j++)R(xx-5+Math.floor(j/2),y+68+drop+j,2,1,edge);
- }
- // Shared western facade spans the space beneath both spires.
- R(bx+4,y+46,44,43,stone);roof(bx+15,y+51,23,13,shade);
- R(bx+17,y+62,20,24,stone);
- for(const cx of [bx+12,bx+37]){
-  R(cx-9,y+40,19,47,stone);R(cx-9,y+43,2,43,shade);R(cx+7,y+44,2,42,edge);
-  // Tall openwork spires, with horizontal stone bands and fine pinnacles.
-  for(let j=0;j<41;j++){const half=1+Math.floor(j*.16);R(cx-half,y+j,half*2+1,1,shade);if(j>8&&j%6<2){R(cx-1,y+j,1,1,light);R(cx+1,y+j,1,1,edge);}if(j>14&&j%7===0){R(cx-half-1,y+j,half*2+3,1,edge);}}
-  R(cx,y-5,1,9,edge);R(cx-2,y-2,5,1,light);
-  for(const a of [-9,9]){roof(cx+a-2,y+32,5,13,stone);R(cx+a,y+31,1,7,edge);}
-  R(cx-7,y+41,15,2,edge);R(cx-7,y+63,15,2,edge);
-  lancet(cx-3,y+46,4,15);lancet(cx+3,y+46,4,15);
-  lancet(cx,y+68,7,18);
-  for(let yy=48;yy<84;yy+=9)R(cx+6,y+yy,2,1,light);
- }
- // Tracery, rose window and a continuous lower stone base.
- roof(bx+17,y+56,18,8,edge);disk(bx+26,y+68,5,shade);disk(bx+26,y+68,3,light);R(bx+26,y+65,1,7,shade);R(bx+23,y+68,7,1,shade);
- lancet(bx+26,y+76,8,12);R(bx+1,y+87,115,3,shade);R(bx+4,y+87,106,1,edge);
+function cathedral(photo,night){
+ if(!photo)return;
+ // Use the supplied photograph itself. The silhouette is clipped, never redrawn.
+ // At one fifth size the cathedral is distant; its base lies below the sill.
+ const outline=[[248,433],[252,354],[260,289],[267,232],[275,167],[284,117],[294,57],[297,26],[300,15],[304,29],[308,67],[316,117],[323,168],[328,208],[336,228],[343,269],[350,240],[355,205],[359,164],[366,110],[372,56],[374,25],[377,15],[381,28],[385,66],[392,113],[399,165],[405,213],[412,251],[417,313],[424,433]];
+ ctx.save();ctx.translate(134,105);ctx.scale(.2,.2);ctx.translate(-248,-15);
+ ctx.beginPath();outline.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();ctx.imageSmoothingEnabled=true;ctx.drawImage(photo,0,0);
+ if(night){ctx.globalCompositeOperation='source-atop';ctx.fillStyle='rgba(16,28,48,.42)';ctx.fillRect(248,15,176,420);}
+ ctx.restore();
 }
-function outside(s,t){ctx.save();ctx.beginPath();ctx.rect(44,34,254,136);ctx.clip();const night=!s.day,sky=night?(s.twilight?'#655b86':'#17263d'):(s.twilight?'#e7aa8c':s.weather==='fog'?'#bdc9ca':s.cloud>65?'#a1bdc8':'#8fcbd4');
+function outside(s,t,photo){ctx.save();ctx.beginPath();ctx.rect(44,34,254,136);ctx.clip();const night=!s.day,sky=night?(s.twilight?'#655b86':'#17263d'):(s.twilight?'#e7aa8c':s.weather==='fog'?'#bdc9ca':s.cloud>65?'#a1bdc8':'#8fcbd4');
  R(44,34,254,136,sky);for(let j=0;j<4;j++)R(44,34+j*34,254,1,night?'#213047':'#b0dce0');
  if(night){if(s.cloud<65){for(let i=0;i<25;i++){const xx=48+h(i+40)*241,yy=41+h(i+60)*88;R(xx,yy,1+(i%5===0),1,'#dbe6dd');}disk(258,85,9,'#f3e8b6');const shadowOffset=Math.cos(s.moon*Math.PI*2)*8;disk(258+shadowOffset,84,8,sky);}}
  else if(s.cloud<65&&!['rain','snow','fog','storm'].includes(s.weather)){disk(252,87,10,'#fff0b4');R(251,72,2,4,'#f6d893');R(237,86,4,2,'#f6d893');R(264,86,4,2,'#f6d893');}
  for(let i=0;i<(s.cloud>60?6:2);i++){const xx=45+((i*73+t*(s.weather==='fog'?1:3))%254);cloud(xx,76+(i%3)*16,night?'#34435a':s.weather==='fog'?'#d1d9d5':'#dae4dc');}
  R(44,133,254,37,night?'#354553':'#8faeb0');for(let i=0;i<15;i++){const xx=47+i*18,hh=8+Math.floor(h(i+8)*20);R(xx,149-hh,15,hh+16,night?'#384352':'#91a1a0');roof(xx-1,143-hh,17,8,night?'#2a3445':'#7b8d8c');if(night)R(xx+4,146-hh,2,3,'#e1ba76');}
- cathedral(155,76,night);
+ cathedral(photo,night);
  R(233,149,65,3,night?'#344b51':'#5f8581');for(let i=0;i<4;i++){R(233+i*17,141,2,20,night?'#3f5b5e':'#6d9187');R(236+i*17,135,12,2,night?'#3f5b5e':'#6d9187');R(235+i*17,137,2,7,night?'#3f5b5e':'#6d9187');R(247+i*17,137,2,7,night?'#3f5b5e':'#6d9187');}
  const leaves=s.season==='Autumn'?'#b78052':s.season==='Spring'?'#99b988':'#658d77';for(const xx of [66,276]){R(xx,129,3,40,'#6d675e');if(s.season!=='Winter'){disk(xx,131,12,leaves);disk(xx-6,139,9,leaves);if(s.season==='Spring'){R(xx-7,128,3,3,'#dfb5b4');R(xx+4,135,3,2,'#dfb5b4');}}else{R(xx-7,138,9,2,'#6d675e');R(xx+2,130,7,2,'#6d675e');}}
  if(s.weather==='fog'){ctx.globalAlpha=.6;R(44,106,254,64,'#cbd2cc');ctx.globalAlpha=.25;for(let i=0;i<4;i++)R(44+(Math.sin(t*.2+i)*6),113+i*12,254,4,'#edf0e7');ctx.globalAlpha=1;}
@@ -69,13 +44,13 @@ function laptop(){// Bamboo riser and connected MacBook.
 function calendar(s){const x=119,y=176;R(x+2,y+4,75,51,'#8e775e');R(x,y,74,49,'#f4ecd8');R(x,y,74,11,'#167f80');const months=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];T(months[s.local.month-1]+' '+s.local.year,x+6,y+2,'#fff5d5');R(x+12,y-3,3,6,'#d3be99');R(x+57,y-3,3,6,'#d3be99');const c=RoomWeather.calendar(s.local);for(let d=1;d<=c.days;d++){const pos=c.offset+d-1,xx=x+4+(pos%7)*10,yy=y+13+Math.floor(pos/7)*6;if(d===s.local.day)R(xx-1,yy-1,9,7,'#eeb049');T(d,xx,yy,'#5b635b');}}
 function ipod(cover){R(63,173,39,55,'#8d8278');R(62,171,38,55,'#e7e4d8');R(64,173,34,51,'#f6f2e7');R(67,176,28,22,'#2c3d48');if(cover)ctx.drawImage(cover,68,177,13,16);else{R(68,177,13,16,'#e5af49');disk(74,184,4,'#795b3b');}T('SUN',83,178,'#ecdb9a');R(83,188,9,1,'#bad0c6');R(83,191,7,1,'#bad0c6');disk(81,211,10,'#d2d3cb');disk(81,211,4,'#f6f2e7');R(80,204,3,1,'#929e99');R(72,210,2,2,'#929e99');R(89,210,2,2,'#929e99');R(79,217,1,5,'#526a68');R(80,218,1,3,'#526a68');R(81,219,1,1,'#526a68');}
 function chair(){const dark='#25313b',edge='#425761',teal='#448d8a';R(294,257,66,8,dark);R(289,265,76,43,dark);R(293,268,68,36,edge);R(299,267,56,36,dark);R(302,258,50,5,teal);R(301,270,5,27,teal);R(349,270,5,27,teal);R(315,271,24,7,'#1c2831');R(312,294,30,7,'#4a6670');R(280,293,8,19,dark);R(367,293,8,19,dark);R(279,291,14,5,edge);R(362,291,14,5,edge);R(289,307,76,12,dark);R(293,307,68,4,teal);R(322,319,11,19,'#46525a');R(326,322,3,14,'#a8b1aa');R(303,337,49,4,dark);R(293,342,17,4,dark);R(349,342,17,4,dark);R(324,338,5,11,dark);for(const xx of [295,354,324]){R(xx,346,8,5,'#202d35');R(xx+1,347,5,2,'#58696c');}}
-function render(context,t,s,cover){ctx=context;ctx.save();ctx.imageSmoothingEnabled=false;
+function render(context,t,s,cover,photo){ctx=context;ctx.save();ctx.imageSmoothingEnabled=false;
  const night=!s.day,wall=night?'#4b595e':s.season==='Summer'?'#e7d8b7':'#ddd3b9';R(0,0,800,360,wall);R(0,0,800,5,night?'#39464e':'#c3bca7');R(0,278,800,82,night?'#625b55':'#a98b68');for(let j=0;j<6;j++){R(0,281+j*15,800,2,night?'#534d4b':'#947755');for(let i=0;i<8;i++)R(i*110+(j%2)*49,j*15+280,1,14,night?'#4a4646':'#8e7557');}
  R(8,270,784,7,night?'#3c4a4b':'#c7bea5');R(0,272,800,3,night?'#2d3c42':'#a5a18e');
  // Left bookcase and right wall notes give the wide banner a lived-in frame.
  R(19,111,59,162,night?'#665b50':'#ad8e64');for(let y=116;y<267;y+=48){R(23,y,51,42,night?'#3b4548':'#8b7d63');for(let i=0;i<6;i++){const col=['#7b998a','#bea46a','#b07862','#608a90','#d4c7a6','#737b80'][i];R(26+i*7,y+7+(i%2)*5,6,29-(i%2)*5,col);R(27+i*7,y+10+(i%2)*5,4,1,'#e3d3b5');}R(20,y+42,58,4,night?'#827057':'#c1a477');}plant(31,73,s.season==='Autumn'?'#ba8d53':'#718b68');
  R(720,100,59,67,night?'#665f51':'#b7a283');R(723,103,53,61,night?'#716d5a':'#d4c19d');for(let i=0;i<4;i++){R(729+(i%2)*24,110+Math.floor(i/2)*24,18,18,['#d6ba7c','#a6bda8','#9bb9bb','#d8b4a1'][i]);R(736+(i%2)*24,109+Math.floor(i/2)*24,2,3,'#8e665c');}T('COLOGNE',714,184,night?'#beccb9':'#687f73');
- ctx.translate(80,0);R(32,23,278,160,night?'#344a50':'#827f6a');R(37,27,268,151,night?'#a1aa94':'#e7e2ca');outside(s,t);
+ ctx.translate(80,0);R(32,23,278,160,night?'#344a50':'#827f6a');R(37,27,268,151,night?'#a1aa94':'#e7e2ca');outside(s,t,photo);
  // Blinds cover exactly the top quarter of the inner window.
  R(44,34,254,34,night?'#909987':'#dad5bb');for(let j=0;j<7;j++){R(44,34+j*5,254,2,night?'#65766f':'#bdbca5');R(44,37+j*5,254,1,night?'#a3aa96':'#e9e3cb');}R(59,34,1,34,night?'#586b64':'#a1a58f');R(281,34,1,34,night?'#586b64':'#a1a58f');R(303,33,1,68,'#b4b19a');R(301,98,4,5,'#b7a47c');
  R(169,68,5,104,night?'#9ca68e':'#ddd7be');R(44,169,254,4,night?'#a3ad92':'#eee7ce');R(28,179,287,8,night?'#827b65':'#c9b891');R(32,187,279,3,night?'#676650':'#b29d7c');
